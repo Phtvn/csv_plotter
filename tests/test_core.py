@@ -4,8 +4,10 @@ import unittest
 
 import pandas as pd
 
+from matplotlib.figure import Figure
+
 from csv_plotter.data import column_names, load_csv, numeric_columns, prepare_xy
-from csv_plotter.plotting import PLOT_TYPES, create_figure
+from csv_plotter.plotting import PLOT_TYPES, add_click_marker, create_figure
 
 
 def write_tmp(tmp: str, name: str, content: str, encoding: str = "utf-8") -> str:
@@ -62,6 +64,58 @@ class LoadCsvTest(unittest.TestCase):
         df = pd.DataFrame({"x": [1.0, None, 3.0]})
         data = prepare_xy(df, "x", None)
         self.assertEqual(list(data["x"]), [1.0, 3.0])
+
+    def test_explicit_sep_decimal_skiprows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_tmp(
+                tmp, "skip.csv", "# Kommentar\n# noch einer\nName;Wert\nAlpha;1,5\nBeta;2,5\n"
+            )
+            df = load_csv(path, skiprows=2, sep=";", decimal=",")
+        self.assertEqual(column_names(df), ["Name", "Wert"])
+        self.assertAlmostEqual(df.loc[0, "Wert"], 1.5)
+
+    def test_explicit_comma_sep(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_tmp(tmp, "c.csv", "a,b\n1,2\n3,4\n")
+            df = load_csv(path, sep=",", decimal=".")
+        self.assertEqual(df.shape, (2, 2))
+        self.assertEqual(df.loc[0, "a"], 1)
+
+    def test_tab_separator_key(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_tmp(tmp, "t.csv", "a\tb\n1\t2,5\n")
+            df = load_csv(path, sep="tab", decimal=",")
+        self.assertEqual(column_names(df), ["a", "b"])
+        self.assertAlmostEqual(df.loc[0, "b"], 2.5)
+
+    def test_nrows_preview(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_tmp(tmp, "n.csv", "a;b\n1;2\n3;4\n5;6\n")
+            df = load_csv(path, sep=";", decimal=",", nrows=2)
+        self.assertEqual(len(df), 2)
+        self.assertEqual(list(df["a"]), [1, 3])
+
+    def test_wrong_explicit_sep_finds_single_column_or_raises(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_tmp(tmp, "w.csv", "a,b\n1,2\n")
+            df = load_csv(path, sep=";", decimal=",")
+        self.assertEqual(df.shape, (1, 1))
+
+
+class ClickMarkerTest(unittest.TestCase):
+    def test_add_click_marker_adds_line_and_annotation_with_coords(self):
+        fig = Figure()
+        ax = fig.add_subplot(111)
+        line, annotation = add_click_marker(ax, 1.5, 2.5)
+        self.assertEqual(len(ax.lines), 1)
+        self.assertIs(ax.lines[0], line)
+        self.assertEqual(len(ax.texts), 1)
+        self.assertIn("1.5", annotation.get_text())
+        self.assertIn("2.5", annotation.get_text())
+        line.remove()
+        annotation.remove()
+        self.assertEqual(len(ax.lines), 0)
+        self.assertEqual(len(ax.texts), 0)
 
 
 class PlottingTest(unittest.TestCase):

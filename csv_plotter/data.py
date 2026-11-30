@@ -6,6 +6,23 @@ import csv
 
 import pandas as pd
 
+SEPARATOR_OPTIONS = [
+    ("auto", "Automatisch erkennen"),
+    (";", "Semikolon (;)"),
+    (",", "Komma (,)"),
+    ("tab", "Tabulator"),
+    ("|", "Pipe (|)"),
+    (":", "Doppelpunkt (:)"),
+]
+SEPARATOR_VALUES = {"auto": None, ";": ";", ",": ",", "tab": "\t", "|": "|", ":": ":"}
+
+DECIMAL_OPTIONS = [
+    ("auto", "Automatisch"),
+    (".", "Punkt (.)"),
+    (",", "Komma (,)"),
+]
+DECIMAL_VALUES = {"auto": None, ".": ".", ",": ","}
+
 
 def _sniff_delimiter(path: str) -> str | None:
     try:
@@ -16,30 +33,68 @@ def _sniff_delimiter(path: str) -> str | None:
         return None
 
 
-def load_csv(path: str) -> pd.DataFrame:
-    """Lädt eine CSV-Datei und probiert gängige Kodierungen und Trennzeichen."""
+def _normalize(value, mapping):
+    return mapping.get(value, value)
+
+
+def _build_candidates(path: str, sep, decimal) -> list[dict]:
+    sep = _normalize(sep, SEPARATOR_VALUES)
+    decimal = _normalize(decimal, DECIMAL_VALUES)
+    if sep is not None:
+        dec = decimal if decimal is not None else ("," if sep in (";", "\t") else ".")
+        return [{"sep": sep, "decimal": dec}]
     candidates: list[dict] = []
-    delimiter = _sniff_delimiter(path)
-    if delimiter:
-        decimal = "," if delimiter in (";", "\t") else "."
-        candidates.append({"sep": delimiter, "decimal": decimal})
+    sniffed = _sniff_delimiter(path)
+    if sniffed:
+        dec = decimal if decimal is not None else ("," if sniffed in (";", "\t") else ".")
+        candidates.append({"sep": sniffed, "decimal": dec})
+    if decimal is not None:
+        candidates.append({"sep": None, "engine": "python", "decimal": decimal})
     candidates += [
         {"sep": ";", "decimal": ","},
         {"sep": ","},
         {"sep": "\t", "decimal": ","},
         {"sep": None, "engine": "python"},
     ]
+    seen = set()
+    unique = []
+    for candidate in candidates:
+        key = tuple(sorted(candidate.items()))
+        if key not in seen:
+            seen.add(key)
+            unique.append(candidate)
+    return unique
+
+
+def load_csv(
+    path: str,
+    skiprows: int = 0,
+    sep: str = "auto",
+    decimal: str = "auto",
+    nrows: int | None = None,
+) -> pd.DataFrame:
+    """Lädt eine CSV-Datei.
+
+    sep/decimal akzeptieren die Schlüssel aus SEPARATOR_OPTIONS/DECIMAL_OPTIONS
+    oder ein rohes Zeichen; "auto" aktiviert die automatische Erkennung.
+    """
+    candidates = _build_candidates(path, sep, decimal)
     last_error: Exception | None = None
     for kwargs in candidates:
         for encoding in ("utf-8-sig", "latin-1"):
             try:
-                df = pd.read_csv(path, encoding=encoding, **kwargs)
+                df = pd.read_csv(
+                    path, encoding=encoding, skiprows=skiprows, nrows=nrows, **kwargs
+                )
             except Exception as exc:
                 last_error = exc
                 continue
             if not df.empty and df.shape[1] > 0:
                 return df
-    raise ValueError(f"CSV-Datei konnte nicht gelesen werden: {last_error}")
+    raise ValueError(
+        f"CSV-Datei konnte nicht gelesen werden "
+        f"(skiprows={skiprows}, sep={sep!r}, decimal={decimal!r}): {last_error}"
+    )
 
 
 def column_names(df: pd.DataFrame) -> list[str]:
