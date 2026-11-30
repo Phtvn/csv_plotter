@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pandas as pd
+from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 PLOT_TYPES = {
@@ -53,3 +54,19 @@ def create_figure(
         ax.set_title(title)
     fig.tight_layout()
     return fig
+
+
+def add_click_marker(ax: Axes, x: float, y: float, color: str = "red"):
+    """Setzt einen Punkt-Marker mit Koordinaten-Anzeige auf der Achse."""
+    (line,) = ax.plot(
+        [x], [y], marker="o", color=color, markersize=8, linestyle="None", zorder=5
+    )
+    annotation = ax.annotate(
+        f"({x:.6g}, {y:.6g})",
+        xy=(x, y),
+        xytext=(10, 10),
+        textcoords="offset points",
+        bbox={"boxstyle": "round,pad=0.3", "fc": "yellow", "ec": color, "alpha": 0.9},
+        zorder=6,
+    )
+    return line, annotation
