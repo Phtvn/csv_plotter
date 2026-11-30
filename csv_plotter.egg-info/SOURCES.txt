@@ -1,0 +1,14 @@
+README.md
+pyproject.toml
+csv_plotter/__init__.py
+csv_plotter/__main__.py
+csv_plotter/data.py
+csv_plotter/gui.py
+csv_plotter/plotting.py
+csv_plotter.egg-info/PKG-INFO
+csv_plotter.egg-info/SOURCES.txt
+csv_plotter.egg-info/dependency_links.txt
+csv_plotter.egg-info/entry_points.txt
+csv_plotter.egg-info/requires.txt
+csv_plotter.egg-info/top_level.txt
+tests/test_core.py

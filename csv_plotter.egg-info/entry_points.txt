@@ -1,0 +1,2 @@
+[console_scripts]
+csv-plotter = csv_plotter.gui:main
