@@ -23,13 +23,37 @@ exportieren.
 
 ## Installation
 
+### Variante A: direkt aus dem GitHub-Repository installieren
+
+Voraussetzung: Git ist installiert (z. B. Git for Windows). **Wichtig:** die URL
+muss mit `git+` beginnen, sonst versucht pip, die HTML-Seite als Archiv zu
+entpacken:
+
+```powershell
+pip install "git+https://github.com/Phtvn/csv_plotter.git"
+```
+
+### Variante B: Repository klonen und lokal installieren
+
 ```bash
+git clone https://github.com/Phtvn/csv_plotter.git
+cd csv_plotter
 python -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
 ## Starten
+
+Nach Variante A steht ein Konsolenbefehl zur Verfügung:
+
+```bash
+csv-plotter
+# oder:
+python -m csv_plotter
+```
+
+Nach Variante B (aus dem Projektverzeichnis):
 
 ```bash
 python main.py
